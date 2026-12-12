@@ -1,0 +1,105 @@
+%%{init: {"theme": "neutral", "er": {"layoutDirection": "TB", "minEntityWidth": 180, "entityPadding": 12, "fontSize": 14}}}%%
+erDiagram
+    Branch ||--o{ Staff : "employs"
+    Branch ||--o{ RestaurantTable : "has"
+    Branch ||--o{ DocumentSequence : "numbers receipts"
+    Staff ||--o| StaffAccount : "logs in with"
+    RestaurantTable ||--o{ RestaurantOrder : "hosts"
+    Staff ||--o{ RestaurantOrder : "opens"
+    Customer |o--o{ RestaurantOrder : "places"
+    Category ||--o{ MenuItem : "groups"
+    RestaurantOrder ||--o{ OrderItem : "contains"
+    MenuItem ||--o{ OrderItem : "ordered as"
+    RestaurantOrder ||--o{ Payment : "paid by"
+    Staff ||--o{ Payment : "records"
+    RestaurantOrder ||--o{ OrderStatusHistory : "logs"
+    Staff ||--o{ OrderStatusHistory : "changes"
+
+    Branch {
+        INT BranchID PK
+        VARCHAR(100) BranchName UK "NOT NULL"
+        VARCHAR(255) Address "NOT NULL"
+        VARCHAR(20) Phone UK "NULL"
+        BOOLEAN IsActive "DEFAULT TRUE"
+    }
+    Staff {
+        INT StaffID PK
+        INT BranchID FK
+        VARCHAR(50) FirstName "NOT NULL"
+        VARCHAR(50) LastName "NOT NULL"
+        VARCHAR(30) Role "CHECK 4 roles"
+        VARCHAR(20) Phone "NULL"
+        BOOLEAN IsActive "DEFAULT TRUE"
+    }
+    StaffAccount {
+        INT AccountID PK
+        INT StaffID FK,UK "1:1"
+        VARCHAR(50) Username UK
+        VARCHAR(255) PasswordHash "bcrypt"
+        DATETIME LastLoginAt "NULL"
+    }
+    RestaurantTable {
+        INT TableID PK
+        INT BranchID FK "UK with TableNumber"
+        INT TableNumber "CHECK > 0"
+        INT Capacity "CHECK > 0"
+    }
+    Customer {
+        INT CustomerID PK
+        VARCHAR(50) FirstName "NOT NULL"
+        VARCHAR(50) LastName "NOT NULL"
+        VARCHAR(20) Phone "NULL"
+    }
+    Category {
+        INT CategoryID PK
+        VARCHAR(60) CategoryName UK
+        VARCHAR(255) Description "NULL"
+    }
+    MenuItem {
+        INT MenuItemID PK
+        INT CategoryID FK
+        VARCHAR(100) ItemName UK
+        VARCHAR(255) Description "NULL"
+        DECIMAL(10,2) Price "CHECK > 0, VAT incl."
+        BOOLEAN IsAvailable "DEFAULT TRUE"
+    }
+    RestaurantOrder {
+        INT OrderID PK
+        INT TableID FK
+        INT StaffID FK "waiter"
+        INT CustomerID FK "NULL"
+        DATETIME OrderDate "NOT NULL"
+        VARCHAR(20) OrderStatus "CHECK 5 states"
+        VARCHAR(20) ReceiptNo UK "NULL, set on Closed"
+    }
+    OrderItem {
+        INT OrderItemID PK
+        INT OrderID FK "UK with MenuItemID"
+        INT MenuItemID FK
+        INT Quantity "CHECK 1-20"
+        DECIMAL(10,2) UnitPrice "price snapshot"
+        VARCHAR(20) ItemStatus "CHECK 4 states"
+        VARCHAR(255) Notes "NULL"
+    }
+    Payment {
+        INT PaymentID PK
+        INT OrderID FK
+        INT RecordedByStaffID FK "cashier"
+        DECIMAL(10,2) Amount "CHECK > 0"
+        VARCHAR(20) PaymentMethod "Cash/Card/Other"
+        VARCHAR(20) PaymentStatus "CHECK 4 states"
+        DATETIME PaymentDate "NOT NULL"
+    }
+    OrderStatusHistory {
+        INT HistoryID PK
+        INT OrderID FK
+        VARCHAR(20) OldStatus "NOT NULL"
+        VARCHAR(20) NewStatus "NOT NULL"
+        INT ChangedByStaffID FK
+        DATETIME ChangedAt "NOT NULL"
+    }
+    DocumentSequence {
+        INT BranchID PK,FK
+        SMALLINT DocYear PK
+        INT LastNumber "CHECK >= 0"
+    }
