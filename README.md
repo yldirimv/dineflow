@@ -11,10 +11,15 @@ sql/
   01_schema_ddl.sql        12 tables, constraints, indexes, 4 views, 11 triggers
   02_data_seed.sql         90 days of data: 4 branches, 766 orders, ~6,000 order lines
   03_business_queries.sql  9 analytics queries + 2 FOR UPDATE stored procedures + race demo
-app/                       client application (Streamlit)
+app/
+  app.py                      Streamlit client application
+  manage_staff_accounts.py    Staff password management script
+  README.md                   Application documentation
 tools/
   gen_seed.py              Python script that generated 02_data_seed.sql
 README.md
+.gitignore                    Git ignored files
+requirements.txt              Python dependencies
 ```
 
 ## Requirements
@@ -72,7 +77,7 @@ Where to find things in Workbench (Schemas panel → `dineflow`):
 | --- | --- | --- |
 | Branch | Restaurant locations | BR-15 inactive branch gets no new orders |
 | Staff | Employees, one branch each | BR-02, BR-08, BR-14 |
-| StaffAccount | Optional login (1:0..1 with Staff) | UNIQUE StaffID, bcrypt PasswordHash |
+| StaffAccount | Optional login (1:0..1 with Staff) | UNIQUE StaffID, PBKDF2-SHA256 PasswordHash |
 | RestaurantTable | Physical tables | UNIQUE (BranchID, TableNumber); availability is derived |
 | Customer | Optional customer identity | Data minimisation (KVKK) |
 | Category | Menu groups | UNIQUE CategoryName |
@@ -100,8 +105,28 @@ Views: `v_order_totals` (totals, VAT, paid, remaining), `v_table_availability` (
 - 90 days of orders (2026-09-14 to 2026-12-12), lunch and dinner peaks, busier weekends.
 - 2026-10-31: the Ankara Kızılay branch closes. 2026-11-16: 10% price rise on mains and grills (old orders keep old prices). 2026-11-20: a Kadıköy waiter leaves. 2026-12-05: Kuzu Şiş is taken off the menu. Kazandibi has never been ordered.
 - Several orders on 2026-12-12 are still open (kitchen queue demo).
-- Every staff login uses the password `dineflow123`. Example usernames: `manager.b1` (Kadıköy manager); see `SELECT Username, StaffID FROM StaffAccount;`.
+- Staff login passwords can be configured individually for each local database using `app/manage_staff_accounts.py`.
+- To change a password, update the `username` variable in the script with the desired staff username and run the script.
+- The script updates an existing StaffAccount record; it does not create new accounts.
+- Example username: `manager.b1`. Available usernames can be checked with `SELECT Username, StaffID FROM StaffAccount;`.
 
-## 6. Run the application
+## 6. Application Access and User Roles
+
+DineFlow uses role-based access control to provide different application permissions according to staff responsibilities.
+
+| Staff Role | Accessible Pages |
+|---|---|
+| Manager | Dashboard, Orders, Menu Management, Staff, Branches, Payments |
+| Waiter | Orders |
+| Cashier | Payments |
+| Kitchen Staff | Kitchen |
+
+The Manager role has full access to all application sections and management features.
+
+Other staff roles have restricted access to the pages related to their responsibilities. This ensures that each employee interacts only with the relevant parts of the application.
+
+The application includes a login system that authenticates staff accounts using securely hashed passwords.
+
+## 7. Run the application
 
 See `app/README.md`.
